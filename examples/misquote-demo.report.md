@@ -1,29 +1,36 @@
-# Citation check
+# Quote check
 
-Source: `examples/misquote-demo.md`  ·  3 citations  ·  MISSING 2, CLOSE 1  ·  0s  ·  quoteproof 1.0.0
+Source: `examples/misquote-demo.md`. Links: 1 (MISSING 1). 0 seconds, quoteproof 1.1.0.
 
-## Needs attention
+## Read these
 
-**[1] CLOSE**: https://fortune.com/2026/03/26/anthropic-says-testing-mythos-powerful-new-ai-model-after-data-leak-reveals-its-existence-step-change-in-capabilities/
-- Quote: "a step-change in capability"  
-  Page says: "step change in capabilities" (similarity 89%)
-- In the article: _Fortune reported that Anthropic called the model "a step-change in capability" ([Fortune](https://fortune.com/2026/03/26/anthropic-says-testing-mythos-powerful-new-ai-model-after-data-leak-reveals-its-existence-step-change-in-capabilities/))._
+**[1] MISSING** https://www.rfc-editor.org/rfc/rfc1925.txt
 
-**[2] MISSING**: https://huggingface.co/blog/agent-intrusion-technical-timeline
-- Not on the page: "17,600 repositories"
-- In the article: _Hugging Face said the intruders touched "17,600 repositories" ([timeline](https://huggingface.co/blog/agent-intrusion-technical-timeline))._
+- Not on the page: "the network is the computer"
+  - Nearest words on the page: "the networking community" (71% alike)
+- Changed: "no matter how hard you push and no matter what the priority, you can increase the speed of light" (a negative was added or dropped)
+  - Page says: "no matter how hard you push and no matter what the priority you can't increase the speed of light" (99% alike)
+- Close: "it is far more complicated than you think"
+  - Page says: "it is more complicated than you think" (95% alike)
 
-**[3] MISSING**: https://www.anthropic.com/news/claude-text-watermark
-- Not on the page: "impossible to remove"  
-  Nearest text on the page: "probably won t remove" (63%)
-- In the article: _Anthropic says watermarking is "impossible to remove" ([post](https://www.anthropic.com/news/claude-text-watermark))._
+## Quotes with no link beside them, not checked
 
-## All citations
+- "The Twelve Networking Truths"
+- "no link beside it"
 
-| # | Status | HTTP | Found | Close | Missing | URL | Note |
-|---|---|---|---|---|---|---|---|
-| 1 | CLOSE | 200 |  | a step-change in capability → step change in capabilities |  | https://fortune.com/2026/03/26/anthropic-says-testing-mythos-powerful-new-ai-model-after-data-leak-reveals-its-existence-step-change-in-capabilities/ |  |
-| 2 | MISSING | 200 |  |  | 17,600 repositories | https://huggingface.co/blog/agent-intrusion-technical-timeline |  |
-| 3 | MISSING | 200 |  |  | impossible to remove | https://www.anthropic.com/news/claude-text-watermark |  |
+## All links
 
-OK = page fetched, every quote found word for word. OK (archived) = live page unreachable, quote found in the Internet Archive copy. CLOSE = a near match is on the page; the quote is reworded or misquoted (see what the page says). MISSING = page fetched, the quote is not on it. NOT FOUND = dead or wrong link. BLOCKED = site refused automated access and no archived copy had the quote; check by hand. ERROR = network problem; retry.
+| # | Result | HTTP | Quotes found | Link | Note |
+|---|---|---|---|---|---|
+| 1 | MISSING | 200 | 1 of 4 | https://www.rfc-editor.org/rfc/rfc1925.txt |  |
+
+| Result | Meaning |
+|---|---|
+| OK | Every quote is on the page, word for word. Case, punctuation and spacing are ignored. |
+| OK (archived) | The live page could not be read; the quote is in the Internet Archive copy. |
+| CLOSE | Nearly the same words are on the page. Read both versions. |
+| CHANGED | Nearly the same words, but a number differs or a "not" was added or dropped. |
+| MISSING | The page was read and the quote is not on it. |
+| NOT FOUND | Dead or wrong link. |
+| BLOCKED | The site refused, or the page shows no text without JavaScript. Check by hand. |
+| ERROR | Network or server problem. Run again. |
