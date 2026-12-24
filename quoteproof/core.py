@@ -68,18 +68,26 @@ class _Text(HTMLParser):
 _TRANS = {
     "\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'", "\u2032": "'",
     "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2033": '"',
-    "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": " \u2014 ",
+    "\u2010": "-", "\u2011": "-", "\ufe63": "-", "\uff0d": "-", "\u2012": "-", "\u2013": "-", "\u2014": " \u2014 ",
     "\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u200b": "", "\u200c": "", "\u200d": "", "\u00ad": "", "\u2026": "...",
 }
 
 
-# "\u2212 3%" and "- 3%": a minus sign with a space after it still belongs to the number.
-# Not after a number, where it is a range or a subtraction ("5 - 10%", "8 \u2212 3").
-# A hyphen or short dash counts only before money or a percentage; "we sold - 3 of them" is a dash.
-_LONE = r"(?<![\d%)\]] )(?<![^\s(])"
+# Which dashes are minus signs. A minus belongs to the number after it, also with a space
+# after it or before a currency ("\u2212 3%", "- $ 3", "\u2212 Rs 3"). After a number or a closing
+# bracket it is a range or a subtraction ("5 - 10%", "8 \u2212 3").
 _CUR = "[$\u20ac\u00a3\u20b9]"
-_MINUS_GAP = re.compile(rf"{_LONE}\u2212 (?={_CUR}?\d)")
-_HYPHEN_GAP = re.compile(rf"{_LONE}- (?={_CUR}\d|\d[\d.,]* ?(?:%|per ?cent))")
+_WORD_CUR = r"(?:rs\b\.?|inr\b|usd\b|eur\b|gbp\b|us(?=\$))"
+_MONEY = rf"(?:{_WORD_CUR} ?)?{_CUR}? ?"
+_AMOUNT = rf"(?=(?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?\d|\d[\d.,]* ?(?:%|per ?cent))"
+_NOT_RANGE = r"(?<![\d%)\]])(?<![\d%)\]] )"
+# The real minus character. Joined to a word on both sides it needs money or a percentage: "covid\u221219".
+_MINUS_CHAR = re.compile(rf"{_NOT_RANGE}(?:(?<!\w)\u2212 ?(?={_MONEY}\d)|\u2212 (?={_MONEY}\d)"
+                         rf"|(?<!\d[a-z])(?<!\d[a-z][a-z])\u2212{_AMOUNT})")
+# A hyphen or short dash with a space after it counts only before money or a percentage;
+# "we sold - 3 of them" is a dash, and so are "word- 3%" and "-- 3%".
+_HYPHEN_GAP = re.compile(rf"{_NOT_RANGE}(?<![\w/\-])- {_AMOUNT}")
+_BEFORE_MONEY = re.compile(rf"(?<![\w)\]%.\-])-((?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?)(?=\d)")
 
 
 def norm(s: str) -> str:
@@ -88,8 +96,11 @@ def norm(s: str) -> str:
     for a, b in _TRANS.items():
         s = s.replace(a, b)
     s = re.sub(r"\s+", " ", s).lower().strip()
-    s = _MINUS_GAP.sub("-", s).replace("\u2212", "-")
-    return _HYPHEN_GAP.sub("-", s)
+    s = re.sub(r"(?<![\w.])\.(?=\d)", "0.", s)      # ".5" is "0.5"
+    s = _MINUS_CHAR.sub(" -", s).replace("\u2212", "-")
+    s = _HYPHEN_GAP.sub(" -", s)
+    s = _BEFORE_MONEY.sub(r"\1 -", s)               # "-$3" is "$ -3": the sign stays with the number
+    return re.sub(r" {2,}", " ", s).strip()
 
 
 def html_to_text(body: str):
@@ -134,10 +145,10 @@ def pdf_to_text(raw: bytes) -> Optional[str]:
 _MARK = "".join(chr(c) for c in range(0x300, 0xFE30) if unicodedata.category(chr(c))[0] == "M")
 _LETTERS = rf"[^\W\d_](?:[^\W\d_]|[{_MARK}])*"
 # A minus sign belongs to the number after it; the hyphen in "5-10" or "covid-19" does not.
-_MINUS = r"(?:(?<![\w)\]%.\-])-(?=[$\u20ac\u00a3\u20b9]?\d))?"
+_MINUS = r"(?:(?<![\w)\]%.\-])-(?=\d))?"
 # Words, numbers and money/percent signs. Whole tokens only, so "38" never matches inside "138".
 _TOKEN = re.compile(rf"{_MINUS}\d+(?:[.,:]\d+)*|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
-                    rf"|{_LETTERS}(?:'{_LETTERS})*|{_MINUS}[%$\u20ac\u00a3\u20b9]")
+                    rf"|{_LETTERS}(?:'{_LETTERS})*|[%$\u20ac\u00a3\u20b9]")
 _NEG = {"not", "no", "never", "none", "nor", "neither", "without", "cannot"}
 _GAP = re.compile(r"\[?\s*(?:\.\s?\.\s?\.|\u2026)\s*\]?|\[[^\]]*\]")
 
@@ -201,7 +212,7 @@ def _nearest(part: List[str], words: List[str]) -> Tuple[float, str]:
 
 def meaning_shift(quote: List[str], page: List[str]) -> str:
     """Name a difference that can reverse a quote: another number, or a "not" added or lost."""
-    num = lambda ws: Counter(w for w in ws if w.lstrip("-")[0].isdigit() or w.lstrip("-") in "%$\u20ac\u00a3\u20b9")
+    num = lambda ws: Counter(w for w in ws if w.lstrip("-")[0].isdigit() or w in "%$\u20ac\u00a3\u20b9")
     neg = lambda ws: sum(1 for w in ws if w in _NEG or w.endswith("n't"))
     out = []
     if num(quote) != num(page):
