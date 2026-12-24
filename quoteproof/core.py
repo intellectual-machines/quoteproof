@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -67,14 +68,14 @@ class _Text(HTMLParser):
 _TRANS = {
     "\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'", "\u2032": "'",
     "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2033": '"',
-    "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2212": "-",
-    "\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u200b": "", "\u00ad": "", "\u2026": "...",
+    "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": " - ", "\u2212": "-",
+    "\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u200b": "", "\u200c": "", "\u200d": "", "\u00ad": "", "\u2026": "...",
 }
 
 
 def norm(s: str) -> str:
     """Normalise text so formatting differences do not cause misses."""
-    s = html.unescape(s)
+    s = unicodedata.normalize("NFC", html.unescape(s))
     for a, b in _TRANS.items():
         s = s.replace(a, b)
     s = re.sub(r"\s+", " ", s)
@@ -119,8 +120,14 @@ def pdf_to_text(raw: bytes) -> Optional[str]:
         return None
 
 
+# Accents and vowel signs (Hindi, Tamil and others). Python's \w leaves them out.
+_MARK = "".join(chr(c) for c in range(0x300, 0xFE30) if unicodedata.category(chr(c))[0] == "M")
+_LETTERS = rf"[^\W\d_](?:[^\W\d_]|[{_MARK}])*"
+# A minus sign belongs to the number after it; the hyphen in "5-10" or "covid-19" does not.
+_MINUS = r"(?:(?<![\w)\]%.\-])-(?=[$\u20ac\u00a3\u20b9]?\d))?"
 # Words, numbers and money/percent signs. Whole tokens only, so "38" never matches inside "138".
-_TOKEN = re.compile(r"\d+(?:[.,:]\d+)*|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|[^\W\d_]+(?:'[^\W\d_]+)*|[%$\u20ac\u00a3\u20b9]")
+_TOKEN = re.compile(rf"{_MINUS}\d+(?:[.,:]\d+)*|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
+                    rf"|{_LETTERS}(?:'{_LETTERS})*|{_MINUS}[%$\u20ac\u00a3\u20b9]")
 _NEG = {"not", "no", "never", "none", "nor", "neither", "without", "cannot"}
 _GAP = re.compile(r"\[?\s*(?:\.\s?\.\s?\.|\u2026)\s*\]?|\[[^\]]*\]")
 
@@ -184,7 +191,7 @@ def _nearest(part: List[str], words: List[str]) -> Tuple[float, str]:
 
 def meaning_shift(quote: List[str], page: List[str]) -> str:
     """Name a difference that can reverse a quote: another number, or a "not" added or lost."""
-    num = lambda ws: Counter(w for w in ws if w[0].isdigit() or w in "%$\u20ac\u00a3\u20b9")
+    num = lambda ws: Counter(w for w in ws if w.lstrip("-")[0].isdigit() or w.lstrip("-") in "%$\u20ac\u00a3\u20b9")
     neg = lambda ws: sum(1 for w in ws if w in _NEG or w.endswith("n't"))
     out = []
     if num(quote) != num(page):

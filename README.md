@@ -48,7 +48,7 @@ It writes `quoteproof_report.md`, `.csv` and `.json` next to the source.
 
 | Result | Meaning |
 |---|---|
-| **OK** | Every word of the quote is on the page, in order. Case, punctuation and spacing are ignored |
+| **OK** | Every word of the quote is on the page, in order. Case, punctuation and spacing are ignored; a minus sign before a number is not |
 | **OK (archived)** | The live page could not be read; the quote is in the Internet Archive copy |
 | **CLOSE** | Nearly the same words are on the page. Read both versions |
 | **CHANGED** | Nearly the same words, but a number differs or a "not" was added or dropped |
