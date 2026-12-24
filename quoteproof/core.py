@@ -76,8 +76,11 @@ _TRANS = {
 # Which dashes are minus signs. A minus belongs to the number after it, also with a space
 # after it or before a currency ("\u2212 3%", "- $ 3", "\u2212 Rs 3"). After a number or a closing
 # bracket it is a range or a subtraction ("5 - 10%", "8 \u2212 3").
-_CUR = "[$\u20ac\u00a3\u20b9]"
-_WORD_CUR = r"(?:rs\b\.?|inr\b|usd\b|eur\b|gbp\b|us(?=\$))"
+_SYMBOLS = "$\u00a2\u00a3\u00a4\u00a5\u20a0-\u20cf"      # every currency sign: $ \u00a3 \u00a5 \u20ac \u20b9 \u20a9 ...
+_CUR = f"[{_SYMBOLS}]"
+# "Rs", a currency code, or the letters before "$" as in "US$" and "HK$". A number may follow at once: "USD3".
+_WORD_CUR = (r"(?:(?:rs|inr|usd|eur|gbp|jpy|cny|rmb|aud|cad|nzd|sgd|hkd|chf|aed|sar|krw|brl|zar)(?![^\W\d_])\.?"
+             r"|us(?= ?\$)|[a-z]{1,3}(?=\$))")
 _MONEY = rf"(?:{_WORD_CUR} ?)?{_CUR}? ?"
 _AMOUNT = rf"(?=(?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?\d|\d[\d.,]* ?(?:%|per ?cent))"
 _NOT_RANGE = r"(?<![\d%)\]])(?<![\d%)\]] )"
@@ -87,6 +90,8 @@ _MINUS_CHAR = re.compile(rf"{_NOT_RANGE}(?:(?<!\w)\u2212 ?(?={_MONEY}\d)|\u2212 
 # A hyphen or short dash with a space after it counts only before money or a percentage;
 # "we sold - 3 of them" is a dash, and so are "word- 3%" and "-- 3%".
 _HYPHEN_GAP = re.compile(rf"{_NOT_RANGE}(?<![\w/\-])- {_AMOUNT}")
+# "USD-3 million", "Rs.-3": a sign between the currency and the number.
+_AFTER_CODE = re.compile(rf"(?<![\w])({_WORD_CUR})[-\u2212] ?(?=\d)")
 _BEFORE_MONEY = re.compile(rf"(?<![\w)\]%.\-])-((?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?)(?=\d)")
 
 
@@ -96,7 +101,8 @@ def norm(s: str) -> str:
     for a, b in _TRANS.items():
         s = s.replace(a, b)
     s = re.sub(r"\s+", " ", s).lower().strip()
-    s = re.sub(r"(?<![\w.])\.(?=\d)", "0.", s)      # ".5" is "0.5"
+    s = re.sub(r"(?:(?<![\w.])|(?<=\brs\.))\.(?=\d)", "0.", s)      # ".5" is "0.5", "Rs..5" is "Rs.0.5"
+    s = _AFTER_CODE.sub(r"\1 -", s)
     s = _MINUS_CHAR.sub(" -", s).replace("\u2212", "-")
     s = _HYPHEN_GAP.sub(" -", s)
     s = _BEFORE_MONEY.sub(r"\1 -", s)               # "-$3" is "$ -3": the sign stays with the number
@@ -148,7 +154,7 @@ _LETTERS = rf"[^\W\d_](?:[^\W\d_]|[{_MARK}])*"
 _MINUS = r"(?:(?<![\w)\]%.\-])-(?=\d))?"
 # Words, numbers and money/percent signs. Whole tokens only, so "38" never matches inside "138".
 _TOKEN = re.compile(rf"{_MINUS}\d+(?:[.,:]\d+)*|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]"
-                    rf"|{_LETTERS}(?:'{_LETTERS})*|[%$\u20ac\u00a3\u20b9]")
+                    rf"|{_LETTERS}(?:'{_LETTERS})*|[%{_SYMBOLS}]")
 _NEG = {"not", "no", "never", "none", "nor", "neither", "without", "cannot"}
 _GAP = re.compile(r"\[?\s*(?:\.\s?\.\s?\.|\u2026)\s*\]?|\[[^\]]*\]")
 
@@ -212,7 +218,7 @@ def _nearest(part: List[str], words: List[str]) -> Tuple[float, str]:
 
 def meaning_shift(quote: List[str], page: List[str]) -> str:
     """Name a difference that can reverse a quote: another number, or a "not" added or lost."""
-    num = lambda ws: Counter(w for w in ws if w.lstrip("-")[0].isdigit() or w in "%$\u20ac\u00a3\u20b9")
+    num = lambda ws: Counter(w for w in ws if w.lstrip("-")[0].isdigit() or w == "%" or unicodedata.category(w[0]) == "Sc")
     neg = lambda ws: sum(1 for w in ws if w in _NEG or w.endswith("n't"))
     out = []
     if num(quote) != num(page):

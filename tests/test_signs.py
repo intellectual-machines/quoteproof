@@ -47,6 +47,27 @@ class Signs(unittest.TestCase):
                      ("$-3 million", "it was -$3 million"), ("covid-19 cases", "covid\u221219 cases"), ("the rate 3% a year", "the rate -- 3% a year"), ("Rs 500/- only", "Rs 500/- only")]:
             self.assertEqual(verdict(q, p), "OK", (q, p))
 
+    def test_minus_sign_beside_a_currency_code(self):
+        for money in ("USD3 million", "INR3 million", "Rs3 million", "Rs.3 million", "US $3 million", "US$ 3 million", "EUR 3 million",
+                      "A$3 million", "HK$3 million", "JPY3 million", "CHF 3 million", "\u00a53 million", "\u20a93 million"):
+            for minus in ("\u2212", "\u2212 ", "-", "- "):
+                page = f"net growth:{minus}{money} this year"
+                for q in (f"net growth:{money} this year", money, "3 million"):
+                    self.assertNotEqual(verdict(q, page), "OK", (q, page))
+                self.assertEqual(verdict(page, page), "OK", page)
+                self.assertEqual(verdict(f"net growth: -{money}", page), "OK", page)
+            self.assertEqual(verdict(money, f"net growth: {money} this year"), "OK", money)
+        self.assertNotEqual(verdict("Rs..5 crore", "it was -Rs..5 crore"), "OK")
+        # the sign between the code and the number
+        for page in ("it was USD-3 million", "it was USD\u22123 million", "it was USD \u22123 million", "it was Rs-3 million", "it was Rs.-3 million", "it was \u00a5-3 million"):
+            self.assertNotEqual(verdict("3 million", page), "OK", page)
+        for q, p in [("USD5m-USD10m", "about USD5m\u2212USD10m"), ("USD5-USD10", "about USD5\u2013USD10"), ("Rs5 - Rs10", "about Rs5 \u2212 Rs10")]:
+            self.assertEqual(verdict(q, p), "OK", (q, p))
+
+    def test_another_currency_is_not_ok(self):
+        for q, p in [("\u00a53 million", "it cost \u20ac3 million"), ("\u20a93 million", "it cost $3 million")]:
+            self.assertNotEqual(verdict(q, p), "OK", (q, p))
+
     def test_decimal_without_a_leading_zero(self):
         for q, p in [("5%", "it was .5%"), ("0.5%", "it was -.5%"), ("0.5%", "it was \u2212 .5%")]:
             self.assertNotEqual(verdict(q, p), "OK", (q, p))

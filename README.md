@@ -70,7 +70,7 @@ It writes `quoteproof_report.md`, `.csv` and `.json` next to the source.
 - It checks that the words are on the page. It does not check that the page is right, or that the quote is fair in context.
 - Swapped words such as "rose" for "fell" come out as CLOSE, not CHANGED. Read every CLOSE.
 - It ignores one-word quotes, quotes in single quote marks, and block quotes without quote marks.
-- A dash straight after a number or a closing bracket is read as a range or a subtraction, so in "2023 − 3%" the 3% counts as positive. It does not read a loss written in brackets, "(3%)", as negative.
+- A dash straight after a number or a closing bracket is read as a range or a subtraction, so in "2023 − 3%" the 3% counts as positive. A hyphen that joins a word to an amount, "growth-USD3 million", is read as a hyphen; the minus character, "growth−USD3 million", is read as a minus. It does not read a loss written in brackets, "(3%)", as negative.
 - It cannot see behind a login.
 
 ## Tests
