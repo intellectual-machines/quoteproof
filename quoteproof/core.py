@@ -70,17 +70,37 @@ _TRANS = {
     "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2033": '"',
     "\u2010": "-", "\u2011": "-", "\ufe63": "-", "\uff0d": "-", "\u2012": "-", "\u2013": "-", "\u2014": " \u2014 ",
     "\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u200b": "", "\u200c": "", "\u200d": "", "\u00ad": "", "\u2026": "...",
+    # invisible: word joiner, byte order mark, text direction marks
+    **dict.fromkeys("\u2060\ufeff\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069", ""),
+    "\uff04": "$", "\ufe69": "$", "\uffe0": "\u00a2", "\uffe1": "\u00a3", "\uffe5": "\u00a5", "\uffe6": "\u20a9", "\uff05": "%",
 }
 
 
 # Which dashes are minus signs. A minus belongs to the number after it, also with a space
 # after it or before a currency ("\u2212 3%", "- $ 3", "\u2212 Rs 3"). After a number or a closing
 # bracket it is a range or a subtraction ("5 - 10%", "8 \u2212 3").
-_SYMBOLS = "$\u00a2\u00a3\u00a4\u00a5\u20a0-\u20cf"      # every currency sign: $ \u00a3 \u00a5 \u20ac \u20b9 \u20a9 ...
+# Every currency sign in Unicode (category Sc). A test compares this list with Python's own table.
+_SYMBOLS = ("$\u00a2-\u00a5\u058f\u060b\u07fe\u07ff\u09f2\u09f3\u09fb\u0af1\u0bf9\u0e3f\u17db\u20a0-\u20cf\ua838\ufdfc\ufe69"
+            "\uff04\uffe0\uffe1\uffe5\uffe6\U00011fdd-\U00011fe0\U0001e2ff\U0001ecb0")
 _CUR = f"[{_SYMBOLS}]"
+# Currency codes and short names that are not also common words or labels.
+_CODES = ("aed afn aoa ars aud awg azn bbd bdt bgn bhd bif bmd bnd brl btn bwp byn bzd cad cdf chf clp cny czk djf dkk dzd "
+          "egp etb eur fjd fkp gbp ghs gmd gnf gtq gyd hkd hnl htg huf idr ils inr iqd irr isk jmd jod jpy kes kgs khr kmf kpw "
+          "krw kwd kyd kzt lbp lkr lrd lsl lyd mga mkd mmk mnt mru mvr mwk mxn myr mzn ngn nok npr nzd omr pab pgk pkr pln pyg "
+          "qar rmb rsd rwf sar sbd sek sgd shp srd syp szl thb tjs tmt tnd ttd twd tzs uah ugx usd uyu uzs vnd vuv wst xaf xcd "
+          "xof xpf yer zar zmw").split()
 # "Rs", a currency code, or the letters before "$" as in "US$" and "HK$". A number may follow at once: "USD3".
-_WORD_CUR = (r"(?:(?:rs|inr|usd|eur|gbp|jpy|cny|rmb|aud|cad|nzd|sgd|hkd|chf|aed|sar|krw|brl|zar)(?![^\W\d_])\.?"
-             r"|us(?= ?\$)|[a-z]{1,3}(?=\$))")
+_WORD_CUR = (rf"(?:(?:rs|kr|rp|z\u0142|k\u010d|fcfa|\u5143|{'|'.join(_CODES)})(?![^\W\d_])\.?"
+             rf"|us(?= ?\$)|[a-z]{{1,3}}(?={_CUR}))")
+# Names that are also words or labels ("all 3", "top-3", "CVE-2024", "SDG 3"). They count only as written here,
+# in capitals, and a hyphen that could be a dash counts only before an amount such as "3 million".
+_LOOSE_CUR = (r"(?:(?:ALL|AMD|ANG|BAM|BOB|BSD|CFA|COP|CRC|CUP|CVE|DOP|ERN|GEL|GIP|LAK|MAD|MDL|MOP|MUR|NAD|NIO|PEN|PHP|RON|RUB|SCR"
+              r"|SDG|SLE|SOS|SSP|STN|SVC|TOP|TRY|VES|ZWL|RM|R|TL|Bs|DH|Dhs?|Fr|SFr|Ft|Kc|Ksh|KSh|Lei|LEI|QR|SR|Tk)(?![^\W\d_])\.?|S/\.?)")
+_BIG = r"(?=\.?\d[\d.,]* ?(?:hundred|thousand|million|billion|trillion|lakh|crore|mn|bn|tn|cr|[mbk])\b)"
+_LOOSE_BEFORE = re.compile(rf"(?<![\d%)\]])(?<![\d%)\]] )(?:(?<!\d[A-Za-z])(?<!\d[A-Za-z][A-Za-z])\u2212 ?({_LOOSE_CUR}) ?(?=\.?\d)"
+                           rf"|(?<![\w/\-])-({_LOOSE_CUR}) ?(?=\.?\d)|(?<![\w/\-])- ({_LOOSE_CUR}) ?{_BIG})")
+_LOOSE_AFTER = re.compile(rf"(?<!\w)({_LOOSE_CUR}) ?(?:\u2212 ?(?=\.?\d)|- ?{_BIG})")
+_CODE_POINT = re.compile(rf"\b({'|'.join(_CODES)})\.(?=\d)")      # "USD.5" is "USD 0.5"
 _MONEY = rf"(?:{_WORD_CUR} ?)?{_CUR}? ?"
 _AMOUNT = rf"(?=(?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?\d|\d[\d.,]* ?(?:%|per ?cent))"
 _NOT_RANGE = r"(?<![\d%)\]])(?<![\d%)\]] )"
@@ -100,7 +120,10 @@ def norm(s: str) -> str:
     s = unicodedata.normalize("NFC", html.unescape(s))
     for a, b in _TRANS.items():
         s = s.replace(a, b)
-    s = re.sub(r"\s+", " ", s).lower().strip()
+    s = re.sub(r"\s+", " ", s)
+    s = _LOOSE_BEFORE.sub(lambda m: f" {m.group(1) or m.group(2) or m.group(3)} -", s)
+    s = _LOOSE_AFTER.sub(r"\1 -", s)
+    s = _CODE_POINT.sub(r"\1 0.", s.lower().strip())
     s = re.sub(r"(?:(?<![\w.])|(?<=\brs\.))\.(?=\d)", "0.", s)      # ".5" is "0.5", "Rs..5" is "Rs.0.5"
     s = _AFTER_CODE.sub(r"\1 -", s)
     s = _MINUS_CHAR.sub(" -", s).replace("\u2212", "-")
