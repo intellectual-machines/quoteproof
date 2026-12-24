@@ -32,6 +32,27 @@ class Signs(unittest.TestCase):
                      ("5-10% off", "5 \u2013 10% off"), ("5-10% off", "5 \u2212 10% off"), ("8 - 3 is five", "8 \u2212 3 is five")]:
             self.assertEqual(verdict(q, p), "OK", (q, p))
 
+    def test_minus_sign_after_punctuation_or_before_a_spaced_currency(self):
+        for q, p in [("3%", "net growth:\u2212 3% this year"), ("$ 3 million", "net growth was \u2212 $ 3 million"),
+                     ("$ 3 million", "it was -$ 3 million"), ("$3 million", "it was - $ 3 million"), ("3%", "net growth:- 3% this year"),
+                     ("3%", "net growth, \u2212 3%"), ("3%", "net growth\u2212 3%"), ("3%", "net growth\u22123%"), ("3%", "growth.\u22123%"),
+                     ("3%", "[\u2212 3%]"), ("3%", "\u201c\u2212 3%\u201d"), ("3%", "up 5%;\u2212 3% next"), ("3%", "it was \uff0d3%"),
+                     ("Rs 3 crore", "it was \u2212Rs 3 crore"), ("Rs 3 crore", "it was - Rs. 3 crore"), ("US$3m", "it was -US$3m"),
+                     ("$3m", "it was -US$3m"), ("3 million", "it was \u2212$3 million"), ("3 crore", "it was \u2212 Rs 3 crore")]:
+            self.assertNotEqual(verdict(q, p), "OK", (q, p))
+        self.assertEqual(verdict("net growth was $ 3 million this year", "net growth was \u2212 $ 3 million this year"), "CHANGED")
+        self.assertEqual(verdict("net growth was Rs 3 crore this year", "net growth was \u2212 Rs 3 crore this year"), "CHANGED")
+        for q, p in [("growth: -3%", "net growth:\u2212 3% this year"), ("was -$3 million", "it was \u2212 $ 3 million"),
+                     ("was -Rs 3 crore", "it was \u2212 Rs. 3 crore"), ("$5m-$10m", "about $5m\u2212$10m"), ("$5bn-$10bn", "about $5bn\u2013$10bn"),
+                     ("$-3 million", "it was -$3 million"), ("covid-19 cases", "covid\u221219 cases"), ("the rate 3% a year", "the rate -- 3% a year"), ("Rs 500/- only", "Rs 500/- only")]:
+            self.assertEqual(verdict(q, p), "OK", (q, p))
+
+    def test_decimal_without_a_leading_zero(self):
+        for q, p in [("5%", "it was .5%"), ("0.5%", "it was -.5%"), ("0.5%", "it was \u2212 .5%")]:
+            self.assertNotEqual(verdict(q, p), "OK", (q, p))
+        for q, p in [("0.5%", "it was .5%"), ("-0.5%", "it was \u2212.5%"), ("and then 5 people", "and then ...5 people")]:
+            self.assertEqual(verdict(q, p), "OK", (q, p))
+
     def test_vowel_signs_and_accents(self):
         # Hindi and Tamil vowel signs are part of the word
         for q, p in [("\u0926\u093f\u0928 \u0925\u093e", "\u0926\u0940\u0928 \u0925\u093e"),
