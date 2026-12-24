@@ -1,8 +1,8 @@
-# Copy to .github/workflows/quoteproof.yml in your repo to check citations in your Markdown on every pull request.
+# Copy to .github/workflows/quoteproof.yml in your repo to check quotes in your Markdown on every pull request.
 name: quoteproof
 on: [pull_request]
 jobs:
-  citations:
+  quotes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,8 +10,9 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install git+https://github.com/intellectual-machines/quoteproof
       - run: |
-          for f in $(git ls-files '*.md'); do quoteproof "$f" -o "reports/$f" || status=1; done
-          exit ${status:-0}
+          status=0
+          while IFS= read -r f; do quoteproof "$f" -o "reports/$f" || status=1; done < <(git ls-files '*.md')
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: quoteproof-reports, path: reports }

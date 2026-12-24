@@ -1,1 +1,13 @@
-Fortune reported that Anthropic called the model "a step-change in capability" ([Fortune](https://fortune.com/2026/03/26/anthropic-says-testing-mythos-powerful-new-ai-model-after-data-leak-reveals-its-existence-step-change-in-capabilities/)). Hugging Face said the intruders touched "17,600 repositories" ([timeline](https://huggingface.co/blog/agent-intrusion-technical-timeline)). Anthropic says watermarking is "impossible to remove" ([post](https://www.anthropic.com/news/claude-text-watermark)).
+# Demo: four quotes, three of them wrong on purpose
+
+The source is RFC 1925, "The Twelve Networking Truths" (1996), a public text that does not change.
+
+It says that "with sufficient thrust, pigs fly just fine" ([RFC 1925](https://www.rfc-editor.org/rfc/rfc1925.txt)).
+
+It says "it is far more complicated than you think" ([RFC 1925](https://www.rfc-editor.org/rfc/rfc1925.txt)).
+
+It says "no matter how hard you push and no matter what the priority, you can increase the speed of light" ([RFC 1925](https://www.rfc-editor.org/rfc/rfc1925.txt)).
+
+It says "the network is the computer" ([RFC 1925](https://www.rfc-editor.org/rfc/rfc1925.txt)).
+
+A quote with "no link beside it" is listed, not checked.

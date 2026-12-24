@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quoteproof"
-version = "1.0.0"
+version = "1.1.0"
 description = "Check that cited links work and that quoted words are really on the cited pages."
 readme = "README.md"
 license = { text = "MIT" }
