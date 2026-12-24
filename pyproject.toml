@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quoteproof"
+version = "1.0.0"
+description = "Check that cited links work and that quoted words are really on the cited pages."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+authors = [{ name = "Ranjeet Kumar" }]
+keywords = ["citations", "fact-checking", "journalism", "ai", "hallucination", "link-checker"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Text Processing",
+  "Environment :: Console",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4"]
+
+[project.scripts]
+quoteproof = "quoteproof.cli:main"
+
+[tool.setuptools]
+packages = ["quoteproof"]

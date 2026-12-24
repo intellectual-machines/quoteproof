@@ -1,0 +1,17 @@
+# Copy to .github/workflows/quoteproof.yml in your repo to check citations in your Markdown on every pull request.
+name: quoteproof
+on: [pull_request]
+jobs:
+  citations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install git+https://github.com/intellectual-machines/quoteproof
+      - run: |
+          for f in $(git ls-files '*.md'); do quoteproof "$f" -o "reports/$f" || status=1; done
+          exit ${status:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: quoteproof-reports, path: reports }

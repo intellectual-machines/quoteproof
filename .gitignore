@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+quoteproof_report.*
+dist/
+build/
+*.egg-info/
