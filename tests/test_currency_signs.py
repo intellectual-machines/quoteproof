@@ -4,7 +4,7 @@ import sys
 import unicodedata
 import unittest
 
-from quoteproof.core import _CUR, best_match, norm
+from quoteproof.core import _CODES, _CUR, _LOOSE_CODES, best_match, norm
 
 
 def verdict(quote, page):
@@ -39,6 +39,21 @@ class CurrencySigns(unittest.TestCase):
             self.assertNotEqual(verdict("3 million", f"we made {cur}-3 million"), "OK", cur)
             self.assertEqual(verdict(f"{cur}5m-{cur}10m", f"about {cur}5m\u2212{cur}10m"), "OK", cur)
         self.assertNotEqual(verdict("USD5 million", "it was USD.5 million"), "OK")
+
+    def test_a_decimal_point_straight_after_a_currency_code(self):
+        codes = [c.upper() for c in _CODES] + _LOOSE_CODES + ["FCFA", "Php", "\u5143"]
+        for cur in codes:
+            for page in (f"we made {cur}.5 million", f"we made ({cur}.5 million)", f"we made -{cur}.5 million", f"we made {cur}-.5 million"):
+                for q in (f"we made {cur}5 million", f"we made {cur} 5 million", "5 million"):
+                    self.assertNotEqual(verdict(q, page), "OK", (q, page))
+            self.assertEqual(verdict(f"we made {cur}0.5 million", f"we made {cur}.5 million"), "OK", cur)
+            self.assertEqual(verdict(f"we made -{cur}0.5 million", f"we made \u2212{cur}.5 million"), "OK", cur)
+        self.assertNotEqual(verdict("we made Php5 million", "we made \u2212Php5 million"), "OK")
+        # after a short name the point belongs to the name: "Rs.5" is "Rs 5"
+        for cur in ("Rs", "Rp", "kr", "Fr", "Tk", "Dhs", "Bs"):
+            self.assertEqual(verdict(f"we made {cur} 5 million", f"we made {cur}.5 million"), "OK", cur)
+        for q, p in [("version 5 of it", "version.5 of it"), ("see No. 5 there", "see No.5 there"), ("try 5 times", "try.5 times")]:
+            self.assertEqual(verdict(q, p), "OK", (q, p))
 
     def test_words_that_look_like_a_currency(self):
         for q, p in [("we sold all 3 of them", "we sold - all 3 of them"), ("the top 3 teams", "the top-3 teams"),

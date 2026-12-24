@@ -94,13 +94,16 @@ _WORD_CUR = (rf"(?:(?:rs|kr|rp|z\u0142|k\u010d|fcfa|\u5143|{'|'.join(_CODES)})(?
              rf"|us(?= ?\$)|[a-z]{{1,3}}(?={_CUR}))")
 # Names that are also words or labels ("all 3", "top-3", "CVE-2024", "SDG 3"). They count only as written here,
 # in capitals, and a hyphen that could be a dash counts only before an amount such as "3 million".
-_LOOSE_CUR = (r"(?:(?:ALL|AMD|ANG|BAM|BOB|BSD|CFA|COP|CRC|CUP|CVE|DOP|ERN|GEL|GIP|LAK|MAD|MDL|MOP|MUR|NAD|NIO|PEN|PHP|RON|RUB|SCR"
-              r"|SDG|SLE|SOS|SSP|STN|SVC|TOP|TRY|VES|ZWL|RM|R|TL|Bs|DH|Dhs?|Fr|SFr|Ft|Kc|Ksh|KSh|Lei|LEI|QR|SR|Tk)(?![^\W\d_])\.?|S/\.?)")
+_LOOSE_CODES = ("ALL AMD ANG BAM BOB BSD CFA COP CRC CUP CVE DOP ERN GEL GIP LAK MAD MDL MOP MUR NAD NIO PEN PHP Php RON RUB SCR "
+                "SDG SLE SOS SSP STN SVC TOP TRY VES ZWL RM R").split()
+_LOOSE_CUR = (rf"(?:(?:{'|'.join(_LOOSE_CODES)}|TL|Bs|DH|Dhs?|Fr|SFr|Ft|Kc|Ksh|KSh|Lei|LEI|QR|SR|Tk)(?![^\W\d_])\.?|S/\.?)")
 _BIG = r"(?=\.?\d[\d.,]* ?(?:hundred|thousand|million|billion|trillion|lakh|crore|mn|bn|tn|cr|[mbk])\b)"
 _LOOSE_BEFORE = re.compile(rf"(?<![\d%)\]])(?<![\d%)\]] )(?:(?<!\d[A-Za-z])(?<!\d[A-Za-z][A-Za-z])\u2212 ?({_LOOSE_CUR}) ?(?=\.?\d)"
                            rf"|(?<![\w/\-])-({_LOOSE_CUR}) ?(?=\.?\d)|(?<![\w/\-])- ({_LOOSE_CUR}) ?{_BIG})")
 _LOOSE_AFTER = re.compile(rf"(?<!\w)({_LOOSE_CUR}) ?(?:\u2212 ?(?=\.?\d)|- ?{_BIG})")
-_CODE_POINT = re.compile(rf"\b({'|'.join(_CODES)})\.(?=\d)")      # "USD.5" is "USD 0.5"
+# "USD.5" is "USD 0.5". After a short name such as Rs, Tk or Fr the point belongs to the name: "Rs.5" is "Rs 5".
+_CODE_POINT = re.compile(rf"\b({'|'.join(_CODES)}|fcfa|\u5143)\.(?=\d)")
+_LOOSE_POINT = re.compile(rf"\b({'|'.join(_LOOSE_CODES)})\.(?=\d)")
 _MONEY = rf"(?:{_WORD_CUR} ?)?{_CUR}? ?"
 _AMOUNT = rf"(?=(?:{_WORD_CUR} ?{_CUR}?|{_CUR}) ?\d|\d[\d.,]* ?(?:%|per ?cent))"
 _NOT_RANGE = r"(?<![\d%)\]])(?<![\d%)\]] )"
@@ -121,6 +124,7 @@ def norm(s: str) -> str:
     for a, b in _TRANS.items():
         s = s.replace(a, b)
     s = re.sub(r"\s+", " ", s)
+    s = _LOOSE_POINT.sub(r"\1 0.", s)
     s = _LOOSE_BEFORE.sub(lambda m: f" {m.group(1) or m.group(2) or m.group(3)} -", s)
     s = _LOOSE_AFTER.sub(r"\1 -", s)
     s = _CODE_POINT.sub(r"\1 0.", s.lower().strip())
