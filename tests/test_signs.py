@@ -19,6 +19,19 @@ class Signs(unittest.TestCase):
                      ("we sold 3 of them", "we sold \u2014 3 of them"), ("a step - 3 of them", "a step\u20143 of them")]:
             self.assertEqual(verdict(q, p), "OK", (q, p))
 
+    def test_minus_sign_with_a_space_after_it(self):
+        for minus in ("\u2212 ", "\u2212\u00a0", "\u2212\u2009", "- ", "-\u00a0", "\u2013 "):
+            page = f"net growth was {minus}3% this year"
+            self.assertEqual(verdict("net growth was 3% this year", page), "CHANGED", repr(page))
+            self.assertEqual(verdict("net growth was -3% this year", page), "OK", repr(page))
+        for q, p in [("a loss of 3 points", "a loss of \u2212 3 points"), ("a result of $5 million", "a result of - $5 million"),
+                     ("moved 3 per cent", "moved - 3 per cent"), ("change (3%)", "change (\u2212 3%)")]:
+            self.assertNotEqual(verdict(q, p), "OK", (q, p))
+        # dashes, ranges and subtraction are not minus signs
+        for q, p in [("we sold 3 of them", "we sold \u2013 3 of them"), ("the rate 3% a year", "the rate \u2014 3% a year"),
+                     ("5-10% off", "5 \u2013 10% off"), ("5-10% off", "5 \u2212 10% off"), ("8 - 3 is five", "8 \u2212 3 is five")]:
+            self.assertEqual(verdict(q, p), "OK", (q, p))
+
     def test_vowel_signs_and_accents(self):
         # Hindi and Tamil vowel signs are part of the word
         for q, p in [("\u0926\u093f\u0928 \u0925\u093e", "\u0926\u0940\u0928 \u0925\u093e"),

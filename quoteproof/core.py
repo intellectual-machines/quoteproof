@@ -68,9 +68,18 @@ class _Text(HTMLParser):
 _TRANS = {
     "\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'", "\u2032": "'",
     "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2033": '"',
-    "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": " - ", "\u2212": "-",
+    "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": " \u2014 ",
     "\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u200b": "", "\u200c": "", "\u200d": "", "\u00ad": "", "\u2026": "...",
 }
+
+
+# "\u2212 3%" and "- 3%": a minus sign with a space after it still belongs to the number.
+# Not after a number, where it is a range or a subtraction ("5 - 10%", "8 \u2212 3").
+# A hyphen or short dash counts only before money or a percentage; "we sold - 3 of them" is a dash.
+_LONE = r"(?<![\d%)\]] )(?<![^\s(])"
+_CUR = "[$\u20ac\u00a3\u20b9]"
+_MINUS_GAP = re.compile(rf"{_LONE}\u2212 (?={_CUR}?\d)")
+_HYPHEN_GAP = re.compile(rf"{_LONE}- (?={_CUR}\d|\d[\d.,]* ?(?:%|per ?cent))")
 
 
 def norm(s: str) -> str:
@@ -78,8 +87,9 @@ def norm(s: str) -> str:
     s = unicodedata.normalize("NFC", html.unescape(s))
     for a, b in _TRANS.items():
         s = s.replace(a, b)
-    s = re.sub(r"\s+", " ", s)
-    return s.lower().strip()
+    s = re.sub(r"\s+", " ", s).lower().strip()
+    s = _MINUS_GAP.sub("-", s).replace("\u2212", "-")
+    return _HYPHEN_GAP.sub("-", s)
 
 
 def html_to_text(body: str):
