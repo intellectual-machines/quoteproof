@@ -48,7 +48,7 @@ It writes `quoteproof_report.md`, `.csv` and `.json` next to the source.
 
 | Result | Meaning |
 |---|---|
-| **OK** | Every word of the quote is on the page, in order. Case, punctuation and spacing are ignored; a minus sign before a number is not, even with a space after it |
+| **OK** | Every word of the quote is on the page, in order. Case, punctuation and spacing are ignored; a minus sign before a number or an amount of money is not, even with a space after it |
 | **OK (archived)** | The live page could not be read; the quote is in the Internet Archive copy |
 | **CLOSE** | Nearly the same words are on the page. Read both versions |
 | **CHANGED** | Nearly the same words, but a number differs or a "not" was added or dropped |
@@ -70,6 +70,7 @@ It writes `quoteproof_report.md`, `.csv` and `.json` next to the source.
 - It checks that the words are on the page. It does not check that the page is right, or that the quote is fair in context.
 - Swapped words such as "rose" for "fell" come out as CLOSE, not CHANGED. Read every CLOSE.
 - It ignores one-word quotes, quotes in single quote marks, and block quotes without quote marks.
+- A dash straight after a number or a closing bracket is read as a range or a subtraction, so in "2023 − 3%" the 3% counts as positive. It does not read a loss written in brackets, "(3%)", as negative.
 - It cannot see behind a login.
 
 ## Tests
