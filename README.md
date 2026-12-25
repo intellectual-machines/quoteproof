@@ -16,6 +16,10 @@ $ quoteproof examples/misquote-demo.md
         page:  "it is more complicated than you think"
 ```
 
+## Try it in the browser
+
+[Quoteproof demo](https://intellectual-machines.github.io/quoteproof/): paste a draft and the text of the page it cites. Nothing to install. The browser version checks pasted text only; the installed tool reads the linked pages itself.
+
 ## Install
 
 ```
