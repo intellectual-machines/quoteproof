@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Quoteproof demo</title>
+<meta name="description" content="Paste a draft and the page it cites. See which quotes are really on that page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Old+Standard+TT:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#161614);--ink:light-dark(#171715,#eceae3);--dim:light-dark(#55534c,#aeaba0);--rule:light-dark(#171715,#8b887e);--hair:light-dark(#c9c6bb,#3d3b35);--field:light-dark(#fff,#201f1c);
+--bad:light-dark(#a3122a,#ff8f97);--badbg:light-dark(#f8d5d8,#5a1a22);--ok:light-dark(#14593a,#86d3a8);--mid:light-dark(#7a4a00,#edbd6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
+.w{max-width:1160px;margin:auto;padding:20px 16px 48px}
+header{border-bottom:4px double var(--rule);padding-bottom:12px;margin-bottom:16px}
+h1{font:700 clamp(32px,6vw,48px)/1.05 "Old Standard TT",Georgia,serif;margin:0 0 6px}
+p{margin:0 0 10px;max-width:68ch}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:8px 16px;border:1px solid var(--rule);background:none;color:inherit;border-radius:0;cursor:pointer}
+button[aria-pressed=true],#go{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label{font-weight:600;display:block;margin-bottom:4px}
+textarea{width:100%;height:210px;font-family:inherit;font-size:16px;line-height:1.5;color:inherit;background:var(--field);border:1px solid var(--rule);border-radius:0;padding:10px;resize:vertical}
+.act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 24px}
+#state{color:var(--dim);font-size:15px}
+h2{font:700 26px/1.15 "Old Standard TT",Georgia,serif;margin:0 0 6px}
+#rows{border-top:4px double var(--rule)}
+.r{display:grid;grid-template-columns:120px repeat(2,minmax(0,1fr));gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--hair)}
+.head{font-size:14px;color:var(--dim);padding:6px 0;border-color:var(--rule)}
+.v{font-weight:800}.OK{color:var(--ok)}.CHANGED,.MISSING{color:var(--bad)}.CLOSE{color:var(--mid)}
+mark{background:var(--badbg);color:inherit;font-weight:600;padding:0 3px}
+small{display:block;font-size:14px;color:var(--dim)}
+.lim{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
+a{color:inherit}
+@media(max-width:680px){.in{grid-template-columns:minmax(0,1fr)}textarea{height:170px}.r{grid-template-columns:minmax(0,1fr)}.head{display:none}.r small.t{display:block}}
+@media(min-width:681px){small.t{display:none}}
+</style></head><body><div class="w">
+<header><h1>Is the quote really on the page?</h1>
+<p>Quoteproof reads a draft, finds each quote that sits beside a link, and looks for those words on the cited page. Try an example, or paste your own.</p></header>
+<div class="pick" id="pick" role="group" aria-label="Examples"></div>
+<div class="in"><div><label for="draft">Your draft, with links</label><textarea id="draft" spellcheck="false"></textarea></div>
+<div><label for="cited">Text of the cited page</label><textarea id="cited" spellcheck="false"></textarea></div></div>
+<div class="act"><button id="go" disabled>Check the quotes</button><span id="state" role="status">Loading the checker. The results below are recorded from the same code.</span></div>
+<h2 id="sum"></h2><div id="rows"></div><p id="un" style="margin-top:12px"></p>
+<div class="lim"><p>This page runs Quoteproof 1.1.0 in your browser. What you paste is not sent anywhere. The example texts are made up.</p>
+<p>Here you paste one page, and every link in the draft is checked against it. The command-line tool opens each link itself, and also reports dead links and sites that refuse.</p>
+<p>It checks that the words are on the page. It does not check that the page is right, or that a quote is fair in context. Swapped words such as "rose" for "fell" come out as CLOSE, so read every CLOSE.</p>
+<p>Quoteproof is free, MIT licence. <a href="https://github.com/intellectual-machines/quoteproof">Get the tool and its code on GitHub</a>. Built by Intellectual Machines.</p></div>
+</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js" async id="py"></script>
+<script type="application/json" id="samples">[{"id":"library","name":"Library report","draft":"The library had a good year. It says \"loans rose by 38 per cent\" ([annual report](https://example.org/library)) and that \"the new reading room is open on Sundays\" ([annual report](https://example.org/library)).\n\nOn money, the report says \"the council has agreed to fund a second branch\" ([annual report](https://example.org/library)).\n\nIt says \"most of our new members are under twenty five years old\" ([annual report](https://example.org/library)). The librarian calls it \"a triumph for the whole town\" ([annual report](https://example.org/library)).","page":"Millbrook Library, annual report. Loans rose by 138 per cent after the move to the old post office. The new reading room is open on Sundays from ten until four. The council has not agreed to fund a second branch, and will look at the question again in March. Most of our new members are under twenty-five years of age. Volunteers gave 2,140 hours of their time.","out":{"rows":[{"quote":"loans rose by 38 per cent","result":"CHANGED","why":"numbers differ","q":[["loans rose by",false],["38",true],["per cent",false]],"p":[["loans rose by",false],["138",true],["per cent",false]]},{"quote":"the new reading room is open on Sundays","result":"OK","why":"","q":[["the new reading room is open on Sundays",false]],"p":[]},{"quote":"the council has agreed to fund a second branch","result":"CHANGED","why":"a negative was added or dropped","q":[["the council has",false],["agreed to fund a second branch",false]],"p":[["the council has",false],["not",true],["agreed to fund a second branch",false]]},{"quote":"most of our new members are under twenty five years old","result":"CLOSE","why":"","q":[["most of our new members are under twenty five years",false],["old",true]],"p":[["most of our new members are under twenty five years",false],["of",true]]},{"quote":"a triumph for the whole town","result":"MISSING","why":"","q":[["a triumph for the whole town",false]],"p":[]}],"unlinked":[],"links":1}},{"id":"notice","name":"Product notice","draft":"The maker says \"the battery lasts up to 12 hours\" ([notice](https://example.org/notice)) and \"do not charge the lamp overnight\" ([notice](https://example.org/notice)).\n\nIt adds that \"the lamp ... is safe to use outdoors\" ([notice](https://example.org/notice)). One reviewer called it \"the best lamp of the year\".","page":"Lamp L2, notice to owners. The battery lasts up to 12 hours on the low setting and 4 hours on the high setting. Do not charge the lamp overnight. The lamp has a sealed case and is safe to use outdoors in light rain.","out":{"rows":[{"quote":"the battery lasts up to 12 hours","result":"OK","why":"","q":[["the battery lasts up to 12 hours",false]],"p":[]},{"quote":"do not charge the lamp overnight","result":"OK","why":"","q":[["do not charge the lamp overnight",false]],"p":[]},{"quote":"the lamp ... is safe to use outdoors","result":"OK","why":"","q":[["the lamp ... is safe to use outdoors",false]],"p":[]}],"unlinked":["the best lamp of the year"],"links":1}}]</script>
+<script type="text/plain" id="bridge">import json, difflib
+from quoteproof.core import Page, check_all, best_match, norm, tokens
+from quoteproof.extract import detect_and_extract
+
+def diff(quote, page):
+    """Mark the words that differ, on both sides."""
+    a, b = tokens(quote), page.split()
+    qa, pb = [], []
+    for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if i < j: qa.append([" ".join(a[i:j]), op != "equal"])
+        if k < l: pb.append([" ".join(b[k:l]), op != "equal"])
+    return qa, pb
+
+def run(draft, page):
+    cites, unlinked = detect_and_extract(draft, "draft.md")
+    text = norm(page)
+    res = check_all(cites, {c.url: Page(url=c.url, http="200", text=text) for c in cites})
+    by = {}
+    for r in res:
+        for p in r.found: by[p] = ("OK", None)
+        for kind, xs in (("CHANGED", r.changed), ("CLOSE", r.close)):
+            for x in xs: by[x["phrase"]] = (kind, x)
+        near = {x["phrase"]: x for x in r.nearest}
+        for p in r.missing: by[p] = ("MISSING", near.get(p))
+    rows, seen = [], set()
+    for c in cites:
+        for p in c.phrases:
+            if p in seen: continue
+            seen.add(p)
+            s, x = by[p]
+            row = {"quote": p, "result": s, "why": x["why"] if x else "", "q": [[p, False]], "p": []}
+            if x and x["page_says"] and s != "MISSING":
+                row["q"], row["p"] = diff(p, x["page_says"])
+            elif x and x["page_says"]:
+                row["p"] = [[x["page_says"], False]]
+            rows.append(row)
+    return json.dumps({"rows": rows, "unlinked": unlinked, "links": len(cites)})
+</script>
+<script type="module">
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);return r.text()};
+const CODE='https://cdn.jsdelivr.net/gh/intellectual-machines/quoteproof@3b378dad785c876a3791ab823aca678e25f04aff/quoteproof/';
+let run=null,samples=[];
+const words=(parts,label)=>{const d=el('div');d.append(el('small','t',label));parts.forEach(([t,x],i)=>{if(i)d.append(' ');d.append(x?el('mark','',t):t)});return d};
+function show(o){
+  const n={};o.rows.forEach(r=>n[r.result]=(n[r.result]||0)+1);
+  const bad=o.rows.length-(n.OK||0);
+  $('sum').textContent=!o.rows.length?'No quote with a link beside it was found':bad?`${bad} of ${o.rows.length} quotes ${bad==1?'needs':'need'} a look`:`All ${o.rows.length} quotes are on the page`;
+  const box=$('rows');box.replaceChildren();
+  if(o.rows.length){const h=el('div','r head');['Result','The draft quotes','The page says'].forEach(t=>h.append(el('span','',t)));box.append(h)}
+  for(const r of o.rows){const d=el('div','r');d.append(el('div','v '+r.result,r.result),words(r.q,'The draft quotes'));
+    const p=r.result=='OK'?words([['The same words, in the same order',false]],'The page says'):r.p.length?words(r.p,r.result=='MISSING'?'Nearest words on the page':'The page says'):words([['No similar words found',false]],'The page says');
+    if(r.result=='MISSING'&&r.p.length)p.append(el('small','','Nearest words found. Not a match.'));
+    if(r.why)p.append(el('small','',r.why[0].toUpperCase()+r.why.slice(1)));
+    d.append(p);box.append(d)}
+  $('un').textContent=o.unlinked.length?'Not checked, no link beside it: '+o.unlinked.map(q=>`"${q}"`).join(', '):'';
+}
+function press(id){document.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))}
+function pick(s){$('draft').value=s.draft;$('cited').value=s.page;press(s.id);show(s.out)}
+function check(){try{show(JSON.parse(run($('draft').value,$('cited').value)));$('state').textContent='Checked just now, in this browser.'}catch(e){$('state').textContent='The check failed: '+String(e.message||e).trim().split('\n').pop()}}
+$('go').addEventListener('click',check);
+for(const i of['draft','cited'])$(i).addEventListener('input',()=>{press('');if(run)$('state').textContent='Text changed. Press Check the quotes.'});
+samples=JSON.parse($('samples').textContent);
+for(const s of samples){const b=el('button','',s.name);b.type='button';b.dataset.id=s.id;b.addEventListener('click',()=>{pick(s);if(run)check()});$('pick').append(b)}
+pick(samples[0]);
+try{
+  if(!window.loadPyodide)await new Promise((ok,no)=>{$('py').addEventListener('load',ok);$('py').addEventListener('error',()=>no(Error('script')));setTimeout(()=>window.loadPyodide?ok():no(Error('timeout')),45000)});
+  const py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.28.3/full/'});
+  py.FS.mkdir('/home/pyodide/quoteproof');
+  for(const f of['__init__.py','core.py','extract.py'])py.FS.writeFile('/home/pyodide/quoteproof/'+f,await get(CODE+f));
+  py.FS.writeFile('/home/pyodide/bridge.py',$('bridge').textContent);
+  run=py.runPython("import sys\nsys.path.insert(0,'/home/pyodide')\nimport bridge\nbridge.run");
+  $('go').disabled=false;$('state').textContent='Ready. Edit either box and press the button.';
+}catch(e){console.error(e);$('state').textContent='The checker could not load here, so only the recorded examples are shown.'}
+</script></body></html>
