@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Quoteproof demo</title>
 <meta name="description" content="Paste a draft and the page it cites. See which quotes are really on that page.">
+<meta property="og:title" content="Is the quote really on the page?"><meta property="og:description" content="Free tool. It checks that the words you quote are on the page you link to, and flags a changed number or a dropped &quot;not&quot;.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Old+Standard+TT:wght@700&display=swap">
 <style>
@@ -20,11 +21,11 @@ button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid var(--mid);outline-offset:2px}
 .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 label{font-weight:600;display:block;margin-bottom:4px}
-textarea{width:100%;height:210px;font-family:inherit;font-size:16px;line-height:1.5;color:inherit;background:var(--field);border:1px solid var(--rule);border-radius:0;padding:10px;resize:vertical}
+textarea{width:100%;height:250px;font-family:inherit;font-size:16px;line-height:1.5;color:inherit;background:var(--field);border:1px solid var(--rule);border-radius:0;padding:10px;resize:vertical}
 .act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 24px}
 #state{color:var(--dim);font-size:15px}
 h2{font:700 26px/1.15 "Old Standard TT",Georgia,serif;margin:0 0 6px}
-#rows{border-top:4px double var(--rule)}
+#rows:not(:empty){border-top:4px double var(--rule)}
 .r{display:grid;grid-template-columns:120px repeat(2,minmax(0,1fr));gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--hair)}
 .head{font-size:14px;color:var(--dim);padding:6px 0;border-color:var(--rule)}
 .v{font-weight:800}.OK{color:var(--ok)}.CHANGED,.MISSING{color:var(--bad)}.CLOSE{color:var(--mid)}
@@ -36,19 +37,19 @@ a{color:inherit}
 @media(min-width:681px){small.t{display:none}}
 </style></head><body><div class="w">
 <header><h1>Is the quote really on the page?</h1>
-<p>Quoteproof reads a draft, finds each quote that sits beside a link, and looks for those words on the cited page. Try an example, or paste your own.</p></header>
+<p>Quoteproof finds each quote in a draft that has a link beside it, and looks for those words on the linked page. Try the two examples, or use your own text.</p></header>
 <div class="pick" id="pick" role="group" aria-label="Examples"></div>
-<div class="in"><div><label for="draft">Your draft, with links</label><textarea id="draft" spellcheck="false"></textarea></div>
-<div><label for="cited">Text of the cited page</label><textarea id="cited" spellcheck="false"></textarea></div></div>
+<div class="in"><div><label for="draft">Your draft, with links</label><textarea id="draft" spellcheck="false" placeholder="Paste your draft. Keep the link right after each quote, like this:&#10;&#10;The report says &quot;loans rose by 38 per cent&quot; (https://example.org/library)."></textarea></div>
+<div><label for="cited">Text of the linked page</label><textarea id="cited" spellcheck="false" placeholder="Open the link, copy the text of that page and paste it here."></textarea></div></div>
 <div class="act"><button id="go" disabled>Check the quotes</button><span id="state" role="status">Loading the checker. The results below are recorded from the same code.</span></div>
 <h2 id="sum"></h2><div id="rows"></div><p id="un" style="margin-top:12px"></p>
 <div class="lim"><p>This page runs Quoteproof 1.1.0 in your browser. What you paste is not sent anywhere. The example texts are made up.</p>
-<p>Here you paste one page, and every link in the draft is checked against it. The command-line tool opens each link itself, and also reports dead links and sites that refuse.</p>
+<p>Here you paste one page, and every quote in the draft is checked against it. The full tool, which runs on your computer, opens each link by itself and also reports dead links.</p>
 <p>It checks that the words are on the page. It does not check that the page is right, or that a quote is fair in context. Swapped words such as "rose" for "fell" come out as CLOSE, so read every CLOSE.</p>
 <p>Quoteproof is free, MIT licence. <a href="https://github.com/intellectual-machines/quoteproof">Get the tool and its code on GitHub</a>. Built by Intellectual Machines.</p></div>
 </div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js" async id="py"></script>
-<script type="application/json" id="samples">[{"id":"library","name":"Library report","draft":"The library had a good year. It says \"loans rose by 38 per cent\" ([annual report](https://example.org/library)) and that \"the new reading room is open on Sundays\" ([annual report](https://example.org/library)).\n\nOn money, the report says \"the council has agreed to fund a second branch\" ([annual report](https://example.org/library)).\n\nIt says \"most of our new members are under twenty five years old\" ([annual report](https://example.org/library)). The librarian calls it \"a triumph for the whole town\" ([annual report](https://example.org/library)).","page":"Millbrook Library, annual report. Loans rose by 138 per cent after the move to the old post office. The new reading room is open on Sundays from ten until four. The council has not agreed to fund a second branch, and will look at the question again in March. Most of our new members are under twenty-five years of age. Volunteers gave 2,140 hours of their time.","out":{"rows":[{"quote":"loans rose by 38 per cent","result":"CHANGED","why":"numbers differ","q":[["loans rose by",false],["38",true],["per cent",false]],"p":[["loans rose by",false],["138",true],["per cent",false]]},{"quote":"the new reading room is open on Sundays","result":"OK","why":"","q":[["the new reading room is open on Sundays",false]],"p":[]},{"quote":"the council has agreed to fund a second branch","result":"CHANGED","why":"a negative was added or dropped","q":[["the council has",false],["agreed to fund a second branch",false]],"p":[["the council has",false],["not",true],["agreed to fund a second branch",false]]},{"quote":"most of our new members are under twenty five years old","result":"CLOSE","why":"","q":[["most of our new members are under twenty five years",false],["old",true]],"p":[["most of our new members are under twenty five years",false],["of",true]]},{"quote":"a triumph for the whole town","result":"MISSING","why":"","q":[["a triumph for the whole town",false]],"p":[]}],"unlinked":[],"links":1}},{"id":"notice","name":"Product notice","draft":"The maker says \"the battery lasts up to 12 hours\" ([notice](https://example.org/notice)) and \"do not charge the lamp overnight\" ([notice](https://example.org/notice)).\n\nIt adds that \"the lamp ... is safe to use outdoors\" ([notice](https://example.org/notice)). One reviewer called it \"the best lamp of the year\".","page":"Lamp L2, notice to owners. The battery lasts up to 12 hours on the low setting and 4 hours on the high setting. Do not charge the lamp overnight. The lamp has a sealed case and is safe to use outdoors in light rain.","out":{"rows":[{"quote":"the battery lasts up to 12 hours","result":"OK","why":"","q":[["the battery lasts up to 12 hours",false]],"p":[]},{"quote":"do not charge the lamp overnight","result":"OK","why":"","q":[["do not charge the lamp overnight",false]],"p":[]},{"quote":"the lamp ... is safe to use outdoors","result":"OK","why":"","q":[["the lamp ... is safe to use outdoors",false]],"p":[]}],"unlinked":["the best lamp of the year"],"links":1}}]</script>
+<script type="application/json" id="samples">[{"id":"library","name":"Library report","draft":"The library had a good year. It says \"loans rose by 38 per cent\" ([annual report](https://example.org/library)) and that \"the new reading room is open on Sundays\" ([annual report](https://example.org/library)).\n\nOn money, the report says \"the council has agreed to fund a second branch\" ([annual report](https://example.org/library)).\n\nIt thanks \"the move to the new post office\" ([annual report](https://example.org/library)). The librarian calls it \"a triumph for the whole town\" ([annual report](https://example.org/library)).","page":"Millbrook Library, annual report. Loans rose by 138 per cent after the move to the old post office. The new reading room is open on Sundays from ten until four. The council has not agreed to fund a second branch, and will look at the question again in March. Most of our new members are under twenty-five years of age. Volunteers gave 2,140 hours of their time.","out":{"rows":[{"quote":"loans rose by 38 per cent","result":"CHANGED","why":"numbers differ","q":[["loans rose by",false],["38",true],["per cent",false]],"p":[["loans rose by",false],["138",true],["per cent",false]]},{"quote":"the new reading room is open on Sundays","result":"OK","why":"","q":[["the new reading room is open on Sundays",false]],"p":[]},{"quote":"the council has agreed to fund a second branch","result":"CHANGED","why":"a negative was added or dropped","q":[["the council has",false],["agreed to fund a second branch",false]],"p":[["the council has",false],["not",true],["agreed to fund a second branch",false]]},{"quote":"the move to the new post office","result":"CLOSE","why":"","q":[["the move to the",false],["new",true],["post office",false]],"p":[["the move to the",false],["old",true],["post office",false]]},{"quote":"a triumph for the whole town","result":"MISSING","why":"","q":[["a triumph for the whole town",false]],"p":[]}],"unlinked":[],"links":1}},{"id":"notice","name":"Product notice","draft":"The maker says \"the battery lasts up to 12 hours\" ([notice](https://example.org/notice)) and \"do not charge the lamp overnight\" ([notice](https://example.org/notice)).\n\nIt adds that \"the lamp ... is safe to use outdoors\" ([notice](https://example.org/notice)). One reviewer called it \"the best lamp of the year\".","page":"Lamp L2, notice to owners. The battery lasts up to 12 hours on the low setting and 4 hours on the high setting. Do not charge the lamp overnight. The lamp has a sealed case and is safe to use outdoors in light rain.","out":{"rows":[{"quote":"the battery lasts up to 12 hours","result":"OK","why":"","q":[["the battery lasts up to 12 hours",false]],"p":[]},{"quote":"do not charge the lamp overnight","result":"OK","why":"","q":[["do not charge the lamp overnight",false]],"p":[]},{"quote":"the lamp ... is safe to use outdoors","result":"OK","why":"","q":[["the lamp ... is safe to use outdoors",false]],"p":[]}],"unlinked":["the best lamp of the year"],"links":1}}]</script>
 <script type="text/plain" id="bridge">import json, difflib
 from quoteproof.core import Page, check_all, best_match, norm, tokens
 from quoteproof.extract import detect_and_extract
@@ -96,7 +97,7 @@ const words=(parts,label)=>{const d=el('div');d.append(el('small','t',label));pa
 function show(o){
   const n={};o.rows.forEach(r=>n[r.result]=(n[r.result]||0)+1);
   const bad=o.rows.length-(n.OK||0);
-  $('sum').textContent=!o.rows.length?'No quote with a link beside it was found':bad?`${bad} of ${o.rows.length} quotes ${bad==1?'needs':'need'} a look`:`All ${o.rows.length} quotes are on the page`;
+  $('sum').textContent=!o.rows.length?'No quote with a link beside it was found. Put the link right after the quote.':bad?`${bad} of ${o.rows.length} quotes ${bad==1?'needs':'need'} a look`:`All ${o.rows.length} quotes are on the page`;
   const box=$('rows');box.replaceChildren();
   if(o.rows.length){const h=el('div','r head');['Result','The draft quotes','The page says'].forEach(t=>h.append(el('span','',t)));box.append(h)}
   for(const r of o.rows){const d=el('div','r');d.append(el('div','v '+r.result,r.result),words(r.q,'The draft quotes'));
@@ -108,11 +109,13 @@ function show(o){
 }
 function press(id){document.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))}
 function pick(s){$('draft').value=s.draft;$('cited').value=s.page;press(s.id);show(s.out)}
-function check(){try{show(JSON.parse(run($('draft').value,$('cited').value)));$('state').textContent='Checked just now, in this browser.'}catch(e){$('state').textContent='The check failed: '+String(e.message||e).trim().split('\n').pop()}}
+function check(){if(!$('draft').value.trim()||!$('cited').value.trim()){$('state').textContent='Fill both boxes first.';return}
+  try{show(JSON.parse(run($('draft').value,$('cited').value)));$('state').textContent='Checked just now, in this browser.'}catch(e){$('state').textContent='The check failed: '+String(e.message||e).trim().split('\n').pop()}}
 $('go').addEventListener('click',check);
-for(const i of['draft','cited'])$(i).addEventListener('input',()=>{press('');if(run)$('state').textContent='Text changed. Press Check the quotes.'});
+for(const i of['draft','cited'])$(i).addEventListener('input',()=>{press('own');if(run)$('state').textContent='Text changed. Press Check the quotes.'});
 samples=JSON.parse($('samples').textContent);
 for(const s of samples){const b=el('button','',s.name);b.type='button';b.dataset.id=s.id;b.addEventListener('click',()=>{pick(s);if(run)check()});$('pick').append(b)}
+{const b=el('button','','Use my own text');b.type='button';b.dataset.id='own';b.addEventListener('click',()=>{for(const i of['draft','cited'])$(i).value='';press('own');$('sum').textContent='';$('rows').replaceChildren();$('un').textContent='';$('state').textContent=run?'Fill both boxes, then press the button.':'The checker is still loading. You can fill the boxes now.';$('draft').focus()});$('pick').append(b)}
 pick(samples[0]);
 try{
   if(!window.loadPyodide)await new Promise((ok,no)=>{$('py').addEventListener('load',ok);$('py').addEventListener('error',()=>no(Error('script')));setTimeout(()=>window.loadPyodide?ok():no(Error('timeout')),45000)});
@@ -121,6 +124,6 @@ try{
   for(const f of['__init__.py','core.py','extract.py'])py.FS.writeFile('/home/pyodide/quoteproof/'+f,await get(CODE+f));
   py.FS.writeFile('/home/pyodide/bridge.py',$('bridge').textContent);
   run=py.runPython("import sys\nsys.path.insert(0,'/home/pyodide')\nimport bridge\nbridge.run");
-  $('go').disabled=false;$('state').textContent='Ready. Edit either box and press the button.';
+  $('go').disabled=false;$('state').textContent='Ready.';
 }catch(e){console.error(e);$('state').textContent='The checker could not load here, so only the recorded examples are shown.'}
 </script></body></html>
